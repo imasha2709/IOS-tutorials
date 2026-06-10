@@ -1,4 +1,8 @@
 import SwiftUI
+import Combine
+
+// 1. Moving the timer out here completely fixes the initialization & concurrency error.
+let gameTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
 struct ContentView: View {
 
@@ -52,7 +56,9 @@ struct ContentView: View {
 
                 Circle()
                     .fill(buttonColor)
-                    .frame(width: max(buttonSize, 20), height: max(buttonSize, 20)) // Prevent negative sizing
+                    // Added max() check here to prevent the button from breaking layout
+                    // when its size shrinks below 0!
+                    .frame(width: max(buttonSize, 20), height: max(buttonSize, 20))
                     .overlay(
                         Text("TAP")
                             .font(.largeTitle)
@@ -60,12 +66,16 @@ struct ContentView: View {
                             .bold()
                     )
                     .onTapGesture {
-                        gameStarted = true
-
-                        if isTrap {
-                            score -= 1
-                        } else {
+                        // Prevents the very first tap from penalizing the player if it randomly starts as a trap
+                        if !gameStarted {
+                            gameStarted = true
                             score += 1
+                        } else {
+                            if isTrap {
+                                score = max(0, score - 1) // Keeps score from dropping below 0
+                            } else {
+                                score += 1
+                            }
                         }
                     }
 
@@ -78,13 +88,11 @@ struct ContentView: View {
 
             Spacer()
         }
-        // Replaces .onReceive(timer) safely with modern Swift Concurrency
-        .task(id: gameStarted) {
-            guard gameStarted else { return }
-            
-            while timeLeft > 0 {
-                try? await Task.sleep(nanoseconds: 1_000_000_000) // Sleep 1 second
-                
+        // 2. Listen to the global gameTimer here
+        .onReceive(gameTimer) { _ in
+
+            if gameStarted && timeLeft > 0 {
+
                 timeLeft -= 1
 
                 // Shrinking button
