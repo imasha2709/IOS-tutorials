@@ -14,7 +14,7 @@ struct ContentView: View {
 
     @State private var buttonSize: CGFloat = 220
     
-    // @AppStorage saves the high score to the device's UserDefaults automatically
+   
     @AppStorage("bestScore") private var bestScore = 0
 
     var body: some View {
@@ -72,7 +72,7 @@ struct ContentView: View {
                                 .bold()
                         )
                         .onTapGesture {
-                            // FIX 1: Ignore taps if the game is over or time ran out
+                          
                             guard timeLeft > 0 else { return }
                             
                             if !gameStarted {
@@ -113,8 +113,8 @@ struct ContentView: View {
                     isTrap = false
                 }
                 
-                // FIX 2: Move high score logic here so it checks
-                // the absolute second the clock strikes 0
+                
+                
                 if timeLeft == 0 {
                     if score > bestScore {
                         bestScore = score
